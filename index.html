@@ -81,6 +81,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.5 "Atkinson Hyperleg
 .cmp strong{display:block;font-size:14px;color:var(--soft)}
 .errs{font:14px/1.4 "Atkinson Hyperlegible",sans-serif!important;color:var(--no);padding:0 0 14px!important}
 .note{font-size:14px;color:var(--soft);margin:8px 0 0}
+.cp{height:1em;width:auto;vertical-align:-.12em;margin-right:.3em}
 @media(max-width:760px){main .wrap{grid-template-columns:minmax(0,1fr)}.loupe{position:static}.lens{width:min(70vw,280px)}}
 @media(prefers-reduced-motion:reduce){.glass b{transition:none}}
 </style>
@@ -130,6 +131,7 @@ const PROMPTS=[{t:"Write me a grade 9 paragraph about \"%w\".",ok:false,f:"You'd
 const AIOPTS=["It gets the meaning or connotations wrong","Nothing, it's a good analysis","It doesn't use enough long words"];
 const PUSH=["Don't give me the answer yet.","Ask me a harder question.","Is there another way to read this?","What's vague in my sentence?"];
 const CHECKS=["I named the writer's method","I explained what the word suggests, not just what it means","I gave a precise effect on the reader","I avoided phrases like \"makes the reader want to read on\""];
+const CP='<img class="cp" src="copilot-logo.png" alt="" onerror="this.remove()">';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fresh=()=>({stage:0,ans:{},conn:[],connChecked:false,sent:["","",""],ticks:[],showModel:false,improved:"",compared:false});
 let S={q:0,w:null,score:0,done:{},cur:fresh()};
@@ -168,7 +170,7 @@ function renderPanel(){
   ${c.connChecked?`<p class="fb ${ok?"ok":"no"}">${ok?`Good. ${missed.length?`You could also have chosen: ${esc(missed.join(", "))}.`:"You found them all."}`:wrong.length?`${esc(wrong.join(", "))} ${wrong.length>1?"don't":"doesn't"} fit. Untap and check again.`:"Pick at least three."}</p>`:""}
   <div class="row"><button class="btn ghost" data-check>Check my choices</button><button class="btn" data-next ${ok?"":"disabled"}>Next</button></div>`}
  else if(c.stage===2){p.innerHTML=`<h2>Why did the writer choose it?</h2><p class="lead">Which reading could you defend in the exam? More than one might work.</p>${mcq("why",w.why.o,i=>w.why.strong.includes(i),i=>w.why.f[i])}<h3>Now sharpen the effect. Which is the stronger comment?</h3>${mcq("vague",w.vague.o,i=>i===w.vague.a,i=>i===w.vague.a?"Yes. It says exactly what the reader imagines or feels, and why.":"Too vague. It could be written about any quote in any text.")}${next(passed("why")&&passed("vague"))}`}
- else if(c.stage===3){p.innerHTML=`<h2>AI check</h2><p class="lead">You're about to take your work to Copilot. First, show you can use it well.</p><h3>Which prompt would make you a better writer?</h3>${mcq("prompt",PROMPTS.map(x=>x.t.replace("%w",w.w)),i=>PROMPTS[i].ok,i=>PROMPTS[i].f)}${w.aiFail?`<h3>Spot the problem with this AI answer</h3><p class="ai">${esc(w.aiFail)}</p>${mcq("aifail",AIOPTS,i=>i===0,i=>i===0?"Right. "+w.aiWhy:"Look again. Compare it with the connotations you chose earlier.")}`:""}${next(passed("prompt")&&(!w.aiFail||passed("aifail")))}`}
+ else if(c.stage===3){p.innerHTML=`<h2>${CP}AI check</h2><p class="lead">You're about to take your work to Copilot. First, show you can use it well.</p><h3>Which prompt would make you a better writer?</h3>${mcq("prompt",PROMPTS.map(x=>x.t.replace("%w",w.w)),i=>PROMPTS[i].ok,i=>PROMPTS[i].f)}${w.aiFail?`<h3>Spot the problem with this AI answer</h3><p class="ai">${esc(w.aiFail)}</p>${mcq("aifail",AIOPTS,i=>i===0,i=>i===0?"Right. "+w.aiWhy:"Look again. Compare it with the connotations you chose earlier.")}`:""}${next(passed("prompt")&&(!w.aiFail||passed("aifail")))}`}
  else if(c.stage===4){const filled=c.sent[0].trim().length>2&&c.sent[1].trim().length>2;const vagueHit=VAGUE.test(c.sent.join(" "));
   p.innerHTML=`<h2>Build your sentence</h2><p class="lead">Use your own ideas from the last three steps. You'll see a model answer only after you've written yours.</p>
   <div class="frame">The ${esc(w.method)} "${esc(w.w)}" suggests <input id="s0" value="${esc(c.sent[0])}" aria-label="What the word suggests" placeholder="what it suggests">, which makes the reader <input id="s1" value="${esc(c.sent[1])}" aria-label="Effect on the reader" placeholder="think or feel…"> because <input id="s2" value="${esc(c.sent[2])}" aria-label="Reason, optional" placeholder="why (optional)">.</div>
@@ -177,7 +179,7 @@ function renderPanel(){
   ${c.showModel?`<h3>Compare with a model</h3><p class="model">${esc(w.model)}</p><p class="note">Yours doesn't need to match. Is there one idea in the model you could add to yours?</p>`:""}
   <div class="row"><button class="btn ghost" data-model ${filled?"":"disabled"}>Compare with a model</button><button class="btn" data-next ${filled&&c.showModel?"":"disabled"}>Take it to Copilot</button></div>`}
  else{const prompt=buildPrompt();
-  p.innerHTML=`<h2>Go further with Copilot</h2><p class="lead">Copy this prompt, open Copilot Chat signed in with your college account, and paste it in. It already knows your quote and your sentence.</p>
+  p.innerHTML=`<h2>${CP}Go further with Copilot</h2><p class="lead">Copy this prompt, open Copilot Chat signed in with your college account, and paste it in. It already knows your quote and your sentence.</p>
   <pre id="prompt"></pre><div class="row"><button class="btn" data-copy>Copy prompt</button></div><p class="note" id="copied"></p>
   <h3>If Copilot gives you the answer, push back</h3><div class="chips">${PUSH.map(t=>`<button class="chip" data-push="${esc(t)}">${esc(t)}</button>`).join("")}</div><p class="note">Tap a phrase to copy it.</p>
   <h3>Paste your improved sentence</h3><textarea id="improved" aria-label="Your improved sentence" placeholder="Your sentence after working with Copilot">${esc(c.improved)}</textarea>
